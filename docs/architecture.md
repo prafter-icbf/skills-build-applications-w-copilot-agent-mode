@@ -30,20 +30,27 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Replace each "Implementation pending" page with a fetch through the shared API client using relative `/api` paths (Vite proxy). Each page shows loading, data, and error states, with the error state using `role="alert"`. No business logic in components.
+- Logic tier decision: Keep Express routes thin. Each route validates input, delegates to a service function, and returns deliberate status codes (201 on create, 400 invalid input, 404 unknown email or reference), never a 500 from a cast error. No authentication.
+- Data tier decision: Add `required` fields to the Mongoose schemas. User needs `name`, `email`, `fitnessGoal`. Team needs `name`, `mascot`, and a `members` array of User refs. Activity needs `user`, `team`, `type`, `minutes`, `points`, `occurredAt`. Workout needs `title`, `focus`, `minutes`, `difficulty`.
+- Activity tracking approach: POST accepts `userId`, `teamId`, `type`, `minutes`. Check each ID with `mongoose.isValidObjectId`, confirm the user and team exist, and return a 4xx otherwise. Compute `points` on the server from `type` and `minutes`, set `occurredAt` to now, and store `user` and `team`.
+- Team management approach: POST returns 400 if `name` is missing, otherwise 201 with the submitted `name` and `mascot`. GET lists teams with members populated.
+- Leaderboard approach: Use an aggregation that groups activities by team and sums `points`, sorts descending, joins the team name, and adds a 1-based `rank`. Each entry is `{ teamName, totalPoints, rank }`.
+- Workout suggestions approach: Look up the user by `:userEmail`, returning 404 if there's no match. Rank workouts using the user's goal and recent activity types. Put the best match first, with a `reason` that mentions the activity or endurance.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
+Run all commands from the repo root, in this order: data, API, frontend, then builds. Re-run the matching command after each change.
+
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
+  - A failure means a schema is missing required fields or refs. Baseline: 4 of 5 fail.
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+  - A failure means a route returns the wrong status or body shape (the 501 on teams, an empty leaderboard, a missing `reason`). Baseline: 4 of 4 fail.
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
+  - A failure means a page isn't fetching or rendering data, or has no error alert. Baseline: 15 of 15 fail.
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
+  - A failure means a TypeScript error. Baseline: passes.
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+  - A failure means a TypeScript or Vite error. Baseline: passes.
