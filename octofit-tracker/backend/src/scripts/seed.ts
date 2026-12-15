@@ -29,8 +29,19 @@ export async function seed() {
       { $set: { name: 'Robocats', mascot: 'Hubot' } },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
+    const codecats = await Team.findOneAndUpdate(
+      { name: 'Codecats' },
+      { $set: { name: 'Codecats', mascot: 'Copilot' } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+    await Team.findOneAndUpdate(
+      { name: 'Bitcats' },
+      { $set: { name: 'Bitcats', mascot: 'Byte' } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
     const mona = await upsertDemoUser('Mona', 'mona@example.com', octocats._id, 'endurance');
     const hubot = await upsertDemoUser('Hubot', 'hubot@example.com', robocats._id, 'strength');
+    const copilot = await upsertDemoUser('Copilot', 'copilot@example.com', codecats._id, 'mobility');
 
     const monaRunAt = new Date('2026-01-10T12:00:00.000Z');
     const hubotCycleAt = new Date('2026-01-11T12:00:00.000Z');
@@ -42,6 +53,17 @@ export async function seed() {
     await Activity.updateOne(
       { user: hubot._id, team: robocats._id, type: 'cycle', occurredAt: hubotCycleAt },
       { $set: { user: hubot._id, team: robocats._id, type: 'cycle', minutes: 25, points: 25, occurredAt: hubotCycleAt } },
+      { upsert: true },
+    );
+    const copilotWalkAt = new Date('2026-01-12T12:00:00.000Z');
+    await Activity.updateOne(
+      { user: copilot._id, team: codecats._id, type: 'walk', occurredAt: copilotWalkAt },
+      { $set: { user: copilot._id, team: codecats._id, type: 'walk', minutes: 30, points: 30, occurredAt: copilotWalkAt } },
+      { upsert: true },
+    );
+    await Workout.updateOne(
+      { title: 'Mobility Flow' },
+      { $set: { title: 'Mobility Flow', focus: 'mobility', minutes: 20, difficulty: 'easy' } },
       { upsert: true },
     );
     await Workout.updateOne(
